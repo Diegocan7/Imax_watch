@@ -4,9 +4,20 @@ import re
 from datetime import date, datetime
 import requests
 
-TARGET_URL = "https://www.villagecinemas.gr/el/movie/dune-meros-trito-dune-part-three"
 NTFY_TOPIC = os.environ["NTFY_TOPIC"]
-CUTOFF_DATE = date(2026, 12, 15)
+
+MOVIES = [
+    {
+        "name": "Dune: Part Three",
+        "url": "https://www.villagecinemas.gr/el/movie/dune-meros-trito-dune-part-three",
+        "cutoff_date": date(2026, 12, 23),
+    },
+    {
+        "name": "Avengers: Doomsday",
+        "url": "https://www.villagecinemas.gr/el/movie/ekdikites-i-anodos-tou-doctor-doom-avengers-doomsday",
+        "cutoff_date": date(2026, 12, 23),
+    },
+]
 
 HEADERS = {
     "User-Agent": (
@@ -18,16 +29,18 @@ HEADERS = {
 }
 
 
-def send_alert(found_dates: list[str]) -> None:
+def send_alert(
+    movie_name: str, movie_url: str, cutoff_date: date, found_dates: list[str]
+) -> None:
     message = (
-        f"Dune Part Three IMAX dates detected after {CUTOFF_DATE}: "
-        f"{', '.join(found_dates)}\n{TARGET_URL}"
+        f"{movie_name} dates detected after {cutoff_date}: "
+        f"{', '.join(found_dates)}\n{movie_url}"
     )
     requests.post(
         f"https://ntfy.sh/{NTFY_TOPIC}",
         data=message.encode("utf-8"),
         headers={
-            "Title": "Dune IMAX Tickets Live (Village Cinemas)",
+            "Title": f"{movie_name} Tickets Live",
             "Priority": "high",
             "Tags": "ticket,clapper",
         },
@@ -35,10 +48,9 @@ def send_alert(found_dates: list[str]) -> None:
     )
 
 
-def find_dates_after_cutoff(raw_html: str) -> list[str]:
+def find_dates_after_cutoff(raw_html: str, cutoff_date: date) -> list[str]:
     matches = set()
 
-    # Unescape inline JSON strings and create a tag-stripped version for visible labels
     unescaped = html.unescape(raw_html).replace('\\"', '"')
     plain_text = re.sub(r"<[^>]+>", " ", unescaped)
 
@@ -46,7 +58,7 @@ def find_dates_after_cutoff(raw_html: str) -> list[str]:
     for y, m, d in re.findall(r"\b(202[6-7])-(\d{2})-(\d{2})\b", unescaped):
         try:
             dt = date(int(y), int(m), int(d))
-            if dt > CUTOFF_DATE:
+            if dt > cutoff_date:
                 matches.add(dt.isoformat())
         except ValueError:
             pass
@@ -55,7 +67,7 @@ def find_dates_after_cutoff(raw_html: str) -> list[str]:
     for d in re.findall(r"\b(\d{1,2})/12(?:/2026)?\b", plain_text):
         try:
             dt = date(2026, 12, int(d))
-            if dt > CUTOFF_DATE:
+            if dt > cutoff_date:
                 matches.add(dt.isoformat())
         except ValueError:
             pass
@@ -63,7 +75,7 @@ def find_dates_after_cutoff(raw_html: str) -> list[str]:
     for d in re.findall(r"\b(\d{1,2})/01/2027\b", plain_text):
         try:
             dt = date(2027, 1, int(d))
-            if dt > CUTOFF_DATE:
+            if dt > cutoff_date:
                 matches.add(dt.isoformat())
         except ValueError:
             pass
@@ -72,7 +84,7 @@ def find_dates_after_cutoff(raw_html: str) -> list[str]:
     for d in re.findall(r"\b(\d{1,2})\s*ΔΕΚ\b", plain_text):
         try:
             dt = date(2026, 12, int(d))
-            if dt > CUTOFF_DATE:
+            if dt > cutoff_date:
                 matches.add(dt.isoformat())
         except ValueError:
             pass
@@ -80,7 +92,7 @@ def find_dates_after_cutoff(raw_html: str) -> list[str]:
     for d in re.findall(r"\b(\d{1,2})\s*ΙΑΝ\b", plain_text):
         try:
             dt = date(2027, 1, int(d))
-            if dt > CUTOFF_DATE:
+            if dt > cutoff_date:
                 matches.add(dt.isoformat())
         except ValueError:
             pass
@@ -90,15 +102,24 @@ def find_dates_after_cutoff(raw_html: str) -> list[str]:
 
 def main() -> None:
     timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    resp = requests.get(TARGET_URL, headers=HEADERS, timeout=20)
-    resp.raise_for_status()
 
-    new_dates = find_dates_after_cutoff(resp.text)
-    if new_dates:
-        print(f"[{timestamp}] FOUND: {new_dates} -> Sending alert!")
-        send_alert(new_dates)
-    else:
-        print(f"[{timestamp}] No dates after {CUTOFF_DATE} yet.")
+    for movie in MOVIES:
+        try:
+            resp = requests.get(movie["url"], headers=HEADERS, timeout=20)
+            resp.raise_for_status()
+
+            new_dates = find_dates_after_cutoff(resp.text, movie["cutoff_date"])
+            if new_dates:
+                print(
+                    f"[{timestamp}] {movie['name']} FOUND: {new_dates} -> Sending alert!"
+                )
+                send_alert(movie["name"], movie["url"], movie["cutoff_date"], new_dates)
+            else:
+                print(
+                    f"[{timestamp}] {movie['name']}: No dates after {movie['cutoff_date']} yet."
+                )
+        except requests.RequestException as exc:
+            print(f"[{timestamp}] {movie['name']} request error: {exc}")
 
 
 if __name__ == "__main__":
