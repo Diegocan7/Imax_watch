@@ -2,8 +2,11 @@ name: Village Cinemas IMAX Watcher
 
 on:
   schedule:
-    - cron: "*/15 * * * *"  # Runs every 15 minutes
-  workflow_dispatch:        # Lets you trigger a manual test run
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write  # Allows the workflow to commit state.json back to the repo
 
 jobs:
   check-tickets:
@@ -24,3 +27,14 @@ jobs:
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
         run: python imax_watcher.py
+
+      - name: Save updated state
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add state.json
+          if ! git diff --cached --quiet; then
+            git pull --rebase --autostash
+            git commit -m "chore: update watcher state [skip ci]"
+            git push
+          fi
