@@ -6,7 +6,7 @@ import requests
 
 TARGET_URL = "https://www.villagecinemas.gr/el/movie/dune-meros-trito-dune-part-three"
 NTFY_TOPIC = os.environ["NTFY_TOPIC"]
-CUTOFF_DATE = date(2026, 12, 23)
+CUTOFF_DATE = date(2026, 12, 15)
 
 HEADERS = {
     "User-Agent": (
