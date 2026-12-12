@@ -3,28 +3,12 @@
     "Avengers: Doomsday": {
       "consecutive_failures": 0,
       "failure_alert_sent": false,
-      "notified_dates": [
-        "2026-12-24",
-        "2026-12-25",
-        "2026-12-26",
-        "2026-12-27",
-        "2026-12-28",
-        "2026-12-29",
-        "2026-12-30"
-      ]
+      "notified_dates": []
     },
     "Dune: Part Three": {
       "consecutive_failures": 0,
       "failure_alert_sent": false,
-      "notified_dates": [
-        "2026-12-24",
-        "2026-12-25",
-        "2026-12-26",
-        "2026-12-27",
-        "2026-12-28",
-        "2026-12-29",
-        "2026-12-30"
-      ]
+      "notified_dates": []
     }
   }
 }
