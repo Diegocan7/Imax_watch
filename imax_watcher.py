@@ -6,7 +6,7 @@ from pathlib import Path
 import requests
 from playwright.sync_api import sync_playwright, TimeoutError as PlaywrightTimeoutError
 
-NTFY_TOPIC = os.environ["NTFY_TOPIC"]
+NTFY_TOPIC = os.environ["NTFY_TOPIC"].strip()
 STATE_FILE = Path("state.json")
 FAILURE_ALERT_THRESHOLD = 2
 
@@ -60,12 +60,13 @@ def send_ntfy(
     if click_url:
         headers["Click"] = click_url
 
-    requests.post(
+    resp = requests.post(
         f"https://ntfy.sh/{NTFY_TOPIC}",
         data=message.encode("utf-8"),
         headers=headers,
         timeout=15,
     )
+    resp.raise_for_status()
 
 
 def parse_rendered_dates(visible_text: str, page_html: str) -> list[str]:
@@ -98,16 +99,17 @@ def handle_failure(
     print(f"[{ts}] {movie_name} WARNING ({count}x): {reason}")
 
     if count >= FAILURE_ALERT_THRESHOLD and not m_state.get("failure_alert_sent", False):
-        send_ntfy(
-            title=f"Watcher Warning: {movie_name}",
-            message=(
-                f"Failed {count} times in a row ({reason}).\n{movie_url}"
-            ),
-            priority="default",
-            tags="warning",
-            click_url=movie_url,
-        )
-        m_state["failure_alert_sent"] = True
+        try:
+            send_ntfy(
+                title=f"Watcher Warning: {movie_name}",
+                message=f"Failed {count} times in a row ({reason}).\n{movie_url}",
+                priority="default",
+                tags="warning",
+                click_url=movie_url,
+            )
+            m_state["failure_alert_sent"] = True
+        except Exception as exc:
+            print(f"[{ts}] {movie_name} WARNING alert failed to send: {exc}")
 
 
 def main() -> None:
@@ -211,7 +213,7 @@ def main() -> None:
                     )
 
             except Exception as exc:
-                handle_failure(name, url, m_state, f"Playwright error: {exc}", ts)
+                handle_failure(name, url, m_state, f"Error: {exc}", ts)
 
         browser.close()
 
