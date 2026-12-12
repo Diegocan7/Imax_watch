@@ -8,7 +8,7 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: write  # Allows the workflow to commit state.json back to the repo
+  contents: write
 
 jobs:
   check-tickets:
@@ -22,8 +22,10 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install dependencies
-        run: pip install requests
+      - name: Install dependencies and Chromium
+        run: |
+          pip install requests playwright
+          playwright install chromium
 
       - name: Run watcher
         env:
