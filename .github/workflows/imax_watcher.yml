@@ -1,7 +1,17 @@
-name: Village Cinemas IMAX Watcher
+name: Village Cinemas Ticket Watcher
 
 on:
+  # Uncomment the schedule block below once you have configured movies.yaml
+  # and set your NTFY_TOPIC repository secret to run automatically every 15 minutes.
+  # schedule:
+  #   - cron: "*/15 * * * *"
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run (scrape and log dates without sending alerts or saving state)"
+        required: false
+        default: false
+        type: boolean
 
 concurrency:
   group: imax-watcher
@@ -21,18 +31,27 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: "pip"
 
       - name: Install dependencies and Chromium
         run: |
-          pip install requests playwright
+          pip install -r requirements.txt
           playwright install chromium
 
       - name: Run watcher
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
-        run: python imax_watcher.py
+          NTFY_SERVER: ${{ secrets.NTFY_SERVER }}
+          NTFY_TOKEN: ${{ secrets.NTFY_TOKEN }}
+        run: |
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            python imax_watcher.py --dry-run
+          else
+            python imax_watcher.py
+          fi
 
       - name: Save updated state
+        if: ${{ inputs.dry_run != true }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

@@ -1,0 +1,25 @@
+# Village Cinemas Ticket Watcher Configuration
+# Add any movie page from https://www.villagecinemas.gr/ below.
+#
+# Movie fields:
+#   name:              Display name used in notifications and state tracking (required)
+#   url:               Full Village Cinemas movie page URL (required)
+#   cutoff_date:       Optional YYYY-MM-DD. Notify only for dates strictly AFTER this date.
+#                      Omit or set to null to alert as soon as ANY showtime date appears.
+#   enabled:           Optional boolean (default: true). Set to false to pause a movie.
+#   allow_empty_dates: Optional boolean. Defaults to true when cutoff_date is omitted/null
+#                      (normal for upcoming movies with no tickets yet) and false when a
+#                      cutoff_date is set (so unexpected empty scrapes raise a warning).
+
+settings:
+  failure_alert_threshold: 2
+  ntfy_server: "https://ntfy.sh"
+  locale: "el-GR"
+  timezone: "Europe/Athens"
+
+movies:
+  # Example entry — replace with your movie URL and set enabled: true to start watching.
+  - name: "Example Movie (Replace Me)"
+    url: "https://www.villagecinemas.gr/el/movie/example-movie"
+    cutoff_date: null
+    enabled: false
